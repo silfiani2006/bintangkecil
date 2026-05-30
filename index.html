@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Langit Curhatku (Mobile Optimized)</title>
+    <style>
+        /* RESET CSS - Biar bersih & ringan */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: radial-gradient(circle at bottom, #1b2735 0%, #090a0f 100%);
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+            position: relative;
+        }
+
+        /* WADAH GALAXY: Limit area untuk performa */
+        #galaxy {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0; left: 0;
+            z-index: 1;
+        }
+
+        /* BINTANG: Kunci Optimasi Performa HP */
+        .star {
+            position: absolute;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 50%;
+            cursor: pointer;
+            /* 1. Pakai minimal drop-shadow, hindari box-shadow berat */
+            filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.6));
+            /* 2. MAKSIMALKAN AKSELERASI HARDWARE (GPU) */
+            will-change: transform, opacity;
+            transform: translateZ(0); 
+            /* 3. Animasi lebih jarang/ringan */
+            animation: twinkle 5s infinite ease-in-out; 
+            transition: transform 0.2s;
+        }
+
+        /* EFEK HOVER: Di HP jadi efek tap, minimalis */
+        .star:active {
+            transform: scale(1.4) translateZ(0);
+            background-color: #ffeb3b;
+            filter: drop-shadow(0 0 4px #ffeb3b);
+        }
+
+        /* ANIMASI KELAP-KELIP Ringan */
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+
+        /* INPUT AREA & TOMBOL: Mobile Friendly */
+        .input-container {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            text-align: center;
+            width: 90%;
+            max-width: 480px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 80px;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px); /* Safari Mobile */
+            color: white;
+            resize: none;
+            outline: none;
+            font-size: 16px; /* Cegah auto-zoom iOS */
+        }
+
+        textarea::placeholder { color: rgba(255, 255, 255, 0.6); }
+
+        button {
+            margin-top: 10px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 18px;
+            background: linear-gradient(45deg, #6a11cb, #2575fc);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        button:active { opacity: 0.8; transform: translateY(1px); }
+
+        /* MODAL: Sedikit lebih pekat agar render blur ringan */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10, 15, 30, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 20px;
+            border-radius: 18px;
+            z-index: 100;
+            width: 88%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            animation: fadeIn 0.15s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -48%); }
+            to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+
+        .modal p {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 18px;
+            word-wrap: break-word;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .btn-action {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .close-btn { background: rgba(255, 255, 255, 0.2); color: white; }
+        .close-btn:active { background: rgba(255, 255, 255, 0.3); }
+
+        .delete-btn { background: #ff4d4d; color: white; }
+        .delete-btn:active { background: #ff3333; box-shadow: 0 0 10px rgba(255, 77, 77, 0.4); }
+    </style>
+</head>
+<body>
+
+    <div id="galaxy"></div>
+
+    <div class="input-container">
+        <textarea id="curhatInput" placeholder="Curhatmu akan menjadi bintang di langit..."></textarea>
+        <button onclick="tambahBintang()">Terbangkan Curhat</button>
+    </div>
+
+    <div id="curhatModal" class="modal">
+        <p id="modalText"></p>
+        <div class="modal-buttons">
+            <button class="btn-action delete-btn" id="btnHapus">Hapus Bintang Ini</button>
+            <button class="btn-action close-btn" onclick="tutupModal()">Tutup</button>
+        </div>
+    </div>
+
+    <script>
+        const galaxy = document.getElementById('galaxy');
+        const modal = document.getElementById('curhatModal');
+        const modalText = document.getElementById('modalText');
+        const curhatInput = document.getElementById('curhatInput');
+        const btnHapus = document.getElementById('btnHapus');
+
+        // *** KUNCI OPTIMASI MOBILE: LIMIT TOTAL BINTANG ***
+        // Jangan biarkan HP render ribuan objek visual
+        const LIMIT_BINTANG_MOBILE = 200; 
+
+        let idBintangAktif = null;
+        let daftarCurhat = JSON.parse(localStorage.getItem('langit_curhat_mobile')) || [];
+
+        window.onload = function() {
+            renderSemuaBintang();
+        };
+
+        function renderSemuaBintang() {
+            galaxy.innerHTML = ''; // Kosongkan langit
+            daftarCurhat.forEach(curhat => {
+                buatElemenBintang(curhat);
+            });
+        }
+
+        function tambahBintang() {
+            const teks = curhatInput.value.trim();
+            if (teks === "") return;
+
+            // Batasi input baru jika sudah penuh
+            if (daftarCurhat.length >= LIMIT_BINTANG_MOBILE) {
+                alert(`Langitmu penuh! Batas HP: ${LIMIT_BINTANG_MOBILE} bintang. Hapus bintang lama dulu.`);
+                return;
+            }
+
+            const dataBintang = {
+                id: Date.now(),
+                teks: teks,
+                // Amankan posisi: batasi area sebar, hindari tepi layar HP
+                x: Math.random() * 92 + 4, // 4% - 96%
+                y: Math.random() * 60 + 8, // 8% - 68%
+                size: Math.random() * 2 + 3 // 3px - 5px
+            };
+
+            daftarCurhat.push(dataBintang);
+            localStorage.setItem('langit_curhat_mobile', JSON.stringify(daftarCurhat));
+
+            buatElemenBintang(dataBintang);
+            curhatInput.value = "";
+        }
+
+        function buatElemenBintang(data) {
+            const star = document.createElement('div');
+            star.classList.add('star');
+            star.setAttribute('data-id', data.id);
+            
+            star.style.left = data.x + '%';
+            star.style.top = data.y + '%';
+            star.style.width = data.size + 'px';
+            star.style.height = data.size + 'px';
+            
+            // Limit animasi simultan agar CPU HP tenang
+            star.style.animationDelay = (Math.random() * 5) + 's';
+
+            star.onclick = function() {
+                tampilkanCurhat(data.id, data.teks);
+            };
+
+            galaxy.appendChild(star);
+        }
+
+        function tampilkanCurhat(id, teks) {
+            idBintangAktif = id;
+            modalText.innerText = teks;
+            modal.style.display = 'block';
+        }
+
+        btnHapus.onclick = function() {
+            if (idBintangAktif !== null) {
+                daftarCurhat = daftarCurhat.filter(item => item.id !== idBintangAktif);
+                localStorage.setItem('langit_curhat_mobile', JSON.stringify(daftarCurhat));
+                renderSemuaBintang();
+                tutupModal();
+            }
+        };
+
+        function tutupModal() {
+            modal.style.display = 'none';
+            idBintangAktif = null;
+        }
+
+        // Tutup modal jika ketuk area langit kosong
+        window.onclick = function(event) {
+            if (event.target === modal) {
+                tutupModal();
+            }
+        }
+    </script>
+</body>
+</html>
